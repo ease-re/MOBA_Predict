@@ -1,0 +1,6 @@
+path: datasets/moba_players_single
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: player

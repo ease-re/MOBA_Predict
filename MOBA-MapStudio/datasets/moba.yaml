@@ -1,0 +1,8 @@
+path: datasets/moba_players_v1
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: enemy
+  1: ally
+  2: self

@@ -1,0 +1,358 @@
+[
+  {
+    "file": "1.png",
+    "time": "08:52",
+    "counts": {
+      "enemy": 0,
+      "ally": 3,
+      "self": 1
+    },
+    "boxes": [
+      {
+        "label": "A1",
+        "role": "ally",
+        "bbox_4x": [
+          415,
+          734,
+          629,
+          922
+        ]
+      },
+      {
+        "label": "A2",
+        "role": "ally",
+        "bbox_4x": [
+          465,
+          836,
+          671,
+          1021
+        ]
+      },
+      {
+        "label": "A3",
+        "role": "ally",
+        "bbox_4x": [
+          689,
+          1241,
+          826,
+          1409
+        ]
+      },
+      {
+        "label": "S1",
+        "role": "self",
+        "bbox_4x": [
+          58,
+          527,
+          256,
+          740
+        ]
+      }
+    ]
+  },
+  {
+    "file": "2.png",
+    "time": "07:35",
+    "counts": {
+      "enemy": 2,
+      "ally": 0,
+      "self": 0
+    },
+    "boxes": [
+      {
+        "label": "E1",
+        "role": "enemy",
+        "bbox_4x": [
+          85,
+          258,
+          270,
+          479
+        ]
+      },
+      {
+        "label": "E2",
+        "role": "enemy",
+        "bbox_4x": [
+          208,
+          292,
+          394,
+          454
+        ]
+      }
+    ]
+  },
+  {
+    "file": "3.png",
+    "time": "02:56",
+    "counts": {
+      "enemy": 0,
+      "ally": 4,
+      "self": 1
+    },
+    "boxes": [
+      {
+        "label": "A1",
+        "role": "ally",
+        "bbox_4x": [
+          82,
+          240,
+          280,
+          442
+        ]
+      },
+      {
+        "label": "A2",
+        "role": "ally",
+        "bbox_4x": [
+          142,
+          336,
+          336,
+          525
+        ]
+      },
+      {
+        "label": "A3",
+        "role": "ally",
+        "bbox_4x": [
+          407,
+          408,
+          616,
+          597
+        ]
+      },
+      {
+        "label": "A4",
+        "role": "ally",
+        "bbox_4x": [
+          1116,
+          1243,
+          1318,
+          1367
+        ]
+      },
+      {
+        "label": "S1",
+        "role": "self",
+        "bbox_4x": [
+          422,
+          518,
+          630,
+          688
+        ]
+      }
+    ]
+  },
+  {
+    "file": "4.png",
+    "time": "04:04",
+    "counts": {
+      "enemy": 0,
+      "ally": 4,
+      "self": 1
+    },
+    "boxes": [
+      {
+        "label": "A1",
+        "role": "ally",
+        "bbox_4x": [
+          53,
+          203,
+          222,
+          374
+        ]
+      },
+      {
+        "label": "A2",
+        "role": "ally",
+        "bbox_4x": [
+          71,
+          222,
+          253,
+          404
+        ]
+      },
+      {
+        "label": "A3",
+        "role": "ally",
+        "bbox_4x": [
+          338,
+          1171,
+          548,
+          1348
+        ]
+      },
+      {
+        "label": "A4",
+        "role": "ally",
+        "bbox_4x": [
+          746,
+          783,
+          939,
+          977
+        ]
+      },
+      {
+        "label": "S1",
+        "role": "self",
+        "bbox_4x": [
+          642,
+          642,
+          838,
+          850
+        ]
+      }
+    ]
+  },
+  {
+    "file": "5.png",
+    "time": "06:04",
+    "counts": {
+      "enemy": 4,
+      "ally": 2,
+      "self": 1
+    },
+    "boxes": [
+      {
+        "label": "E1",
+        "role": "enemy",
+        "bbox_4x": [
+          52,
+          152,
+          200,
+          334
+        ]
+      },
+      {
+        "label": "E2",
+        "role": "enemy",
+        "bbox_4x": [
+          109,
+          168,
+          286,
+          334
+        ]
+      },
+      {
+        "label": "E3",
+        "role": "enemy",
+        "bbox_4x": [
+          678,
+          742,
+          835,
+          903
+        ]
+      },
+      {
+        "label": "E4",
+        "role": "enemy",
+        "bbox_4x": [
+          678,
+          850,
+          853,
+          998
+        ]
+      },
+      {
+        "label": "A1",
+        "role": "ally",
+        "bbox_4x": [
+          53,
+          324,
+          242,
+          488
+        ]
+      },
+      {
+        "label": "A2",
+        "role": "ally",
+        "bbox_4x": [
+          650,
+          671,
+          812,
+          824
+        ]
+      },
+      {
+        "label": "S1",
+        "role": "self",
+        "bbox_4x": [
+          548,
+          704,
+          728,
+          868
+        ]
+      }
+    ]
+  },
+  {
+    "file": "6.png",
+    "time": "10:37",
+    "counts": {
+      "enemy": 2,
+      "ally": 3,
+      "self": 1
+    },
+    "boxes": [
+      {
+        "label": "E1",
+        "role": "enemy",
+        "bbox_4x": [
+          734,
+          441,
+          902,
+          605
+        ]
+      },
+      {
+        "label": "E2",
+        "role": "enemy",
+        "bbox_4x": [
+          791,
+          535,
+          968,
+          699
+        ]
+      },
+      {
+        "label": "A1",
+        "role": "ally",
+        "bbox_4x": [
+          589,
+          95,
+          777,
+          278
+        ]
+      },
+      {
+        "label": "A2",
+        "role": "ally",
+        "bbox_4x": [
+          728,
+          218,
+          910,
+          390
+        ]
+      },
+      {
+        "label": "A3",
+        "role": "ally",
+        "bbox_4x": [
+          892,
+          1172,
+          1086,
+          1354
+        ]
+      },
+      {
+        "label": "S1",
+        "role": "self",
+        "bbox_4x": [
+          675,
+          425,
+          824,
+          572
+        ]
+      }
+    ]
+  }
+]

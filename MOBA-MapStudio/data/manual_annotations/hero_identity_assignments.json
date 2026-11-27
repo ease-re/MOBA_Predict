@@ -1,0 +1,22 @@
+{
+  "10:37": {
+    "A1": {
+      "hero_id": 112,
+      "hero_name": "鲁班七号",
+      "role": "射手",
+      "status": "confirmed"
+    },
+    "A2": {
+      "hero_id": 536,
+      "hero_name": "夏洛特",
+      "role": "战士",
+      "status": "confirmed"
+    },
+    "A3": {
+      "hero_id": 528,
+      "hero_name": "澜",
+      "role": "刺客",
+      "status": "confirmed"
+    }
+  }
+}
