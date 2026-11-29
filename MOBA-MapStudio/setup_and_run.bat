@@ -32,6 +32,15 @@ if not exist ".venv\.moba_requirements_ready" (
     type nul > ".venv\.moba_requirements_ready"
 )
 
+if exist "models\moba_minimap.pt" (
+    ".venv\Scripts\python.exe" -c "import ultralytics" >nul 2>nul
+    if errorlevel 1 (
+        echo Installing optional YOLO and OC-SORT packages for the custom minimap model.
+        ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements-training.txt
+        if errorlevel 1 goto setup_failed
+    )
+)
+
 ".venv\Scripts\python.exe" app.py
 if errorlevel 1 goto app_failed
 exit /b 0

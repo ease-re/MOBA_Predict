@@ -153,6 +153,19 @@
       ]
     }
   ],
+  "jungle_camps": [
+    {"id": "J1", "x": 128.12, "y": 49.38, "radius": 11.0},
+    {"id": "J2", "x": 229.0, "y": 68.75, "radius": 11.0},
+    {"id": "J3", "x": 191.5, "y": 112.5, "radius": 10.0},
+    {"id": "J4", "x": 287.0, "y": 139.0, "radius": 10.0},
+    {"id": "J5", "x": 65.5, "y": 158.62, "radius": 9.0},
+    {"id": "J6", "x": 307.25, "y": 184.38, "radius": 10.0},
+    {"id": "J7", "x": 141.12, "y": 275.25, "radius": 10.0}
+  ],
+  "buff_sites": [
+    {"id": "red_buff", "name": "红 Buff", "buff_type": "red", "x": 173.88, "y": 70.0, "radius": 16.0},
+    {"id": "blue_buff", "name": "蓝 Buff", "buff_type": "blue", "x": 261.25, "y": 180.5, "radius": 13.0}
+  ],
   "towers": [
     {
       "team": "enemy",
@@ -357,6 +370,7 @@
   ],
   "notes": {
     "future_wall_activation_time": "unknown",
-    "monster_identity": "green boxes indicate Tyrant/Overlord positions; exact name assignment pending confirmation"
+    "monster_identity": "green boxes indicate Tyrant/Overlord positions; exact name assignment pending confirmation",
+    "jungle_camp_coordinate_source": "data/manual_annotations/dynamic_annotations_08_09.json"
   }
 }

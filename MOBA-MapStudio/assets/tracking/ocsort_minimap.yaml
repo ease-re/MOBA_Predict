@@ -1,0 +1,14 @@
+# Adapted from ultralytics/cfg/trackers/ocsort.yaml.
+# Ultralytics AGPL-3.0 License: https://ultralytics.com/license
+# Keep recovery short for the minimap: identities bridge brief missed detections,
+# while the UI still hides positions after its 0.35 s visible coast window.
+tracker_type: ocsort
+track_high_thresh: 0.25
+track_low_thresh: 0.05
+new_track_thresh: 0.25
+track_buffer: 7
+match_thresh: 0.8
+fuse_score: true
+delta_t: 3
+inertia: 0.25
+use_byte: true

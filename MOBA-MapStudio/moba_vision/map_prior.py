@@ -31,17 +31,23 @@ class MapPrior:
         best_score = -1.0
         best_rect = None
         # Minimap size varies with phone aspect ratio, stream scaling and HUD scale.
-        for factor in np.linspace(0.46, 1.08, 16):
-            tw = int(round(ref.shape[1] * factor))
-            th = int(round(ref.shape[0] * factor))
-            if tw < 80 or th < 80 or tw >= search.shape[1] or th >= search.shape[0]:
-                continue
-            template = cv2.resize(ref, (tw, th), interpolation=cv2.INTER_AREA if factor < 1 else cv2.INTER_CUBIC)
-            scores = cv2.matchTemplate(search_gray, template, cv2.TM_CCOEFF_NORMED)
-            _, score, _, loc = cv2.minMaxLoc(scores)
-            if score > best_score:
-                best_score = float(score)
-                best_rect = (loc[0], loc[1], tw, th)
+        # A second, smaller pass handles a scrcpy child rendered below its requested
+        # size by Windows DPI scaling.
+        scale_passes = (np.linspace(0.46, 1.08, 16), np.linspace(0.22, 0.45, 9))
+        for scale_index, factors in enumerate(scale_passes):
+            if scale_index and best_score >= 0.34:
+                break
+            for factor in factors:
+                tw = int(round(ref.shape[1] * factor))
+                th = int(round(ref.shape[0] * factor))
+                if tw < 80 or th < 80 or tw >= search.shape[1] or th >= search.shape[0]:
+                    continue
+                template = cv2.resize(ref, (tw, th), interpolation=cv2.INTER_AREA if factor < 1 else cv2.INTER_CUBIC)
+                scores = cv2.matchTemplate(search_gray, template, cv2.TM_CCOEFF_NORMED)
+                _, score, _, loc = cv2.minMaxLoc(scores)
+                if score > best_score:
+                    best_score = float(score)
+                    best_rect = (loc[0], loc[1], tw, th)
         if best_score < 0.34:
             return None, max(0.0, best_score)
         return best_rect, best_score

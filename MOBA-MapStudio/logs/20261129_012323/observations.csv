@@ -1,0 +1,27 @@
+﻿frame,time,observation_index,object_type,team,x,y,confidence,label
+1,0.1960,1,jungle_monsters,neutral,128.12,49.38,0.880,J1
+1,0.1960,2,jungle_monsters,neutral,191.50,112.50,0.880,J3
+1,0.1960,3,jungle_monsters,neutral,287.00,139.00,0.880,J4
+1,0.1960,4,jungle_monsters,neutral,307.25,184.38,0.880,J6
+1,0.1960,5,jungle_monsters,neutral,219.88,78.75,0.880,J7_opposite
+1,0.1960,1,buffs,neutral,261.25,180.50,0.880,蓝 Buff
+1,0.1960,1,towers,towers,273.00,15.00,1.000,towers_1
+1,0.1960,2,towers,towers,194.00,15.88,0.420,towers_2
+1,0.1960,3,towers,towers,103.75,19.75,0.420,towers_3
+1,0.1960,4,towers,towers,327.25,31.50,1.000,towers_4
+1,0.1960,5,towers,towers,295.62,61.25,1.000,towers_5
+1,0.1960,6,towers,towers,26.62,87.50,0.420,towers_6
+1,0.1960,7,towers,towers,342.88,85.75,1.000,towers_7
+1,0.1960,8,towers,towers,249.00,99.00,0.420,towers_8
+1,0.1960,9,towers,towers,222.38,142.12,0.299,towers_9
+1,0.1960,10,towers,towers,346.12,150.12,0.420,towers_10
+1,0.1960,11,towers,towers,24.50,193.38,1.000,towers_11
+1,0.1960,12,towers,towers,147.50,200.88,0.420,towers_12
+1,0.1960,13,towers,towers,348.50,238.12,0.420,towers_13
+1,0.1960,14,towers,towers,122.38,242.88,0.420,towers_14
+1,0.1960,15,towers,towers,27.62,258.38,1.000,towers_15
+1,0.1960,16,towers,towers,76.62,279.62,1.000,towers_16
+1,0.1960,17,towers,towers,45.00,311.75,1.000,towers_17
+1,0.1960,18,towers,towers,251.62,327.88,0.420,towers_18
+1,0.1960,19,towers,towers,97.50,328.25,1.000,towers_19
+1,0.1960,20,towers,towers,177.75,327.88,0.781,towers_20

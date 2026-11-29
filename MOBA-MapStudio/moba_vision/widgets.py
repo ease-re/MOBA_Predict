@@ -59,6 +59,42 @@ class ImageView(QWidget):
         painter.drawPixmap(x, y, scaled)
 
 
+class ProjectionView(ImageView):
+    """Native host for scrcpy; its child window stays inside the left panel."""
+
+    def __init__(self, placeholder: str, subtitle: str = "", parent=None):
+        super().__init__(placeholder, subtitle, parent)
+        self._embedded_hwnd: int | None = None
+        self.setAttribute(Qt.WidgetAttribute.WA_NativeWindow, True)
+
+    def set_embedded_window(self, hwnd: int | None) -> None:
+        self._embedded_hwnd = int(hwnd) if hwnd else None
+        if self._embedded_hwnd is not None:
+            self._resize_embedded_window()
+        self.update()
+
+    def embedded_client_size(self) -> tuple[int, int]:
+        """Return the actual native client area, accounting for Windows DPI."""
+        from .scrcpy import get_client_size
+
+        return get_client_size(int(self.winId()))
+
+    def _resize_embedded_window(self) -> None:
+        if self._embedded_hwnd is None:
+            return
+        from .scrcpy import resize_embedded_scrcpy_window
+
+        try:
+            width, height = self.embedded_client_size()
+            resize_embedded_scrcpy_window(self._embedded_hwnd, width, height)
+        except OSError:
+            self._embedded_hwnd = None
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._resize_embedded_window()
+
+
 class RoiCanvas(QWidget):
     def __init__(self, pixmap: QPixmap, parent=None):
         super().__init__(parent)

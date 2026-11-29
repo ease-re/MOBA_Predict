@@ -1,0 +1,8 @@
+path: C:\Users\ASUS\Documents\Codex\2026-11-27\moba-moba-thread-01a21cae-e024-7073-2\outputs\MOBA-MapStudio\datasets\moba_players_v2
+train: images/train
+val: images/train
+test: images/train
+names:
+  0: enemy
+  1: ally
+  2: self

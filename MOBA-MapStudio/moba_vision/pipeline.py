@@ -3,20 +3,24 @@ from __future__ import annotations
 import csv
 import json
 import time
+from dataclasses import replace
 from pathlib import Path
+import warnings
 
 import cv2
 import numpy as np
 
 from .config import AppConfig, project_root
-from .detector import create_detector
+from .coordinates import MAP_REFERENCE_HEIGHT, MAP_REFERENCE_WIDTH, reference_scales
+from .detector import ColorIconDetector, YoloIconDetector, create_detector
 from .dynamic_detector import DynamicBlobDetector
+from .hero_consensus import ShortWindowHeroConsensus
 from .map_prior import MapPrior
-from .predictor import ProbabilityPredictor
 from .semantic_renderer import SemanticMapRenderer
-from .renderer import draw_minimap, draw_source, draw_tactical
-from .tracker import MultiObjectTracker
+from .renderer import draw_candidate_diagnostics, draw_minimap, draw_source
 from .types import AnalysisFrame, Detection
+
+MAX_HEROES_PER_TEAM = 5
 
 
 def roi_pixels(shape: tuple[int, int], roi: list[float]) -> tuple[int, int, int, int]:
@@ -32,19 +36,35 @@ def roi_pixels(shape: tuple[int, int], roi: list[float]) -> tuple[int, int, int,
     return x, y, rw, rh
 
 
+def limit_current_hero_detections(detections: list[Detection]) -> list[Detection]:
+    """Keep at most five current-frame observations for each side, with no memory."""
+    enemies = [item for item in detections if item.team == "enemy"]
+    allies = [item for item in detections if item.team in {"ally", "self"}]
+    selected = sorted(enemies, key=lambda item: item.confidence, reverse=True)[:MAX_HEROES_PER_TEAM]
+
+    # If the model exposes a separate self class, count it within the five allies.
+    self_candidates = [item for item in allies if item.team == "self"]
+    ally_candidates = [item for item in allies if item.team != "self"]
+    if self_candidates:
+        selected.append(max(self_candidates, key=lambda item: item.confidence))
+        selected.extend(sorted(ally_candidates, key=lambda item: item.confidence, reverse=True)[:MAX_HEROES_PER_TEAM - 1])
+    else:
+        selected.extend(sorted(ally_candidates, key=lambda item: item.confidence, reverse=True)[:MAX_HEROES_PER_TEAM])
+    return sorted(selected, key=lambda item: (item.team == "enemy", item.center[1], item.center[0]))
+
+
 class AnalysisEngine:
     def __init__(self, config: AppConfig, model_path: Path | None = None):
         self.config = config
         self.model_path = model_path or (project_root() / "models" / "moba_minimap.pt")
         self.detector = create_detector(config, self.model_path)
-        self.tracker = MultiObjectTracker(config)
-        self.predictor = ProbabilityPredictor(config)
+        self.hero_consensus = ShortWindowHeroConsensus()
         self.map_prior = MapPrior()
         self.dynamic_detector = DynamicBlobDetector(config)
         self.semantic_renderer = SemanticMapRenderer()
-        self.hero_sprite_cache: dict[int, np.ndarray] = {}
         self._last_process = 0.0
         self._fps_ema = 0.0
+        self._next_map_locate_at = 0.0
 
     def process(self, frame: np.ndarray, frame_index: int, now: float) -> AnalysisFrame:
         started = time.perf_counter()
@@ -55,7 +75,9 @@ class AnalysisEngine:
 
         self.map_prior.resize_to((rh, rw))
         map_visible, map_correlation = self.map_prior.visibility(minimap)
-        if not map_visible:
+        locate_now = time.monotonic()
+        if not map_visible and locate_now >= self._next_map_locate_at:
+            self._next_map_locate_at = locate_now + 0.35
             located, match_score = self.map_prior.locate(frame)
             if located is not None:
                 x, y, rw, rh = located
@@ -64,34 +86,76 @@ class AnalysisEngine:
                 self.map_prior.resize_to((rh, rw))
                 map_visible, map_correlation = self.map_prior.visibility(minimap)
                 map_correlation = max(map_correlation, match_score if map_visible else map_correlation)
-        _, wall_mask = self.map_prior.resize_to((rh, rw))
         detection_started = time.perf_counter()
-        detections: list[Detection] = self.detector.detect(minimap) if map_visible else []
-        detection_ms = (time.perf_counter() - detection_started) * 1000.0
+        detections: list[Detection] = []
+        raw_candidates: list[Detection] = []
         if map_visible:
-            tracks = self.tracker.update(detections, now=now, bounds=(rw, rh))
+            try:
+                detected = self.detector.detect(minimap)
+                raw_candidates = list(getattr(self.detector, "last_raw_candidates", detected))
+                detections = limit_current_hero_detections(detected)
+            except Exception as exc:
+                if not isinstance(self.detector, YoloIconDetector):
+                    raise
+                warnings.warn(
+                    f"YOLO frame detection failed; switching to the color-shape baseline: {exc}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                fallback = ColorIconDetector(self.config)
+                fallback.name = "颜色/形状基线（YOLO运行失败）"
+                self.detector = fallback
+                detected = self.detector.detect(minimap)
+                raw_candidates = list(getattr(self.detector, "last_raw_candidates", detected))
+                detections = limit_current_hero_detections(detected)
+        detection_ms = (time.perf_counter() - detection_started) * 1000.0
+        scale_x, scale_y = reference_scales(rw, rh)
+        reference_detections = [
+            replace(
+                detection,
+                x1=detection.x1 * scale_x,
+                y1=detection.y1 * scale_y,
+                x2=detection.x2 * scale_x,
+                y2=detection.y2 * scale_y,
+            )
+            for detection in detections
+        ]
+        debug_candidates = sorted(
+            sorted(raw_candidates, key=lambda item: item.confidence, reverse=True)[:40],
+            key=lambda item: (item.team == "enemy", item.center[1], item.center[0], item.source),
+        )
+        reference_debug_candidates = [
+            replace(
+                detection,
+                x1=detection.x1 * scale_x,
+                y1=detection.y1 * scale_y,
+                x2=detection.x2 * scale_x,
+                y2=detection.y2 * scale_y,
+            )
+            for detection in debug_candidates
+        ]
+        if map_visible:
+            canonical_minimap = cv2.resize(
+                minimap,
+                (MAP_REFERENCE_WIDTH, MAP_REFERENCE_HEIGHT),
+                interpolation=cv2.INTER_LINEAR,
+            )
+            track_views = self.hero_consensus.update(reference_detections, canonical_minimap, now)
         else:
-            # A missing minimap is a hard boundary between observations. Clear
-            # tracks and crops immediately so menus/loading screens cannot leave
-            # stale coordinates or hero portraits in the UI.
-            self.tracker.reset()
-            self.hero_sprite_cache.clear()
-            tracks = []
-        track_views = [track.as_view(now) for track in tracks]
+            self.hero_consensus.reset()
+            track_views = []
         dynamic = (
-            self.dynamic_detector.detect(minimap, [(track.x, track.y) for track in track_views])
+            self.dynamic_detector.detect(
+                minimap,
+                hero_centers=[detection.center for detection in reference_detections],
+                observed_centers=[detection.center for detection in reference_detections],
+                now=now,
+            )
             if map_visible
             else DynamicBlobDetector._empty()
         )
-        hero_sprites = self._capture_hero_sprites(minimap, detections, track_views) if map_visible else {}
-        passability = MapPrior.passability(wall_mask, (rh, rw))
-        heatmap, predictions = self.predictor.predict(
-            tracks,
-            shape=(rh, rw),
-            horizon_s=float(self.config.horizon),
-            now=now,
-            passability=passability,
-        )
+        heatmap = np.zeros((MAP_REFERENCE_HEIGHT, MAP_REFERENCE_WIDTH), dtype=np.float32)
+        predictions = []
 
         elapsed = time.perf_counter() - started
         instantaneous_fps = 1.0 / max(1e-6, elapsed)
@@ -101,7 +165,9 @@ class AnalysisEngine:
             "detection_ms": detection_ms,
             "latency_ms": elapsed * 1000.0,
             "detections": len(detections),
-            "tracks": len(tracks),
+            "raw_candidates": len(raw_candidates),
+            "debug_candidates": len(debug_candidates),
+            "tracks": len(track_views),
             "model": self.detector.name,
             "horizon": float(self.config.horizon),
             "map_visible": bool(map_visible),
@@ -112,6 +178,12 @@ class AnalysisEngine:
         }
         source_view = draw_source(frame, (x, y, rw, rh) if map_visible else None, detections, metrics)
         minimap_view = draw_minimap(minimap, track_views, detections, map_visible=map_visible)
+        candidate_view = draw_candidate_diagnostics(
+            minimap,
+            debug_candidates,
+            total_count=len(raw_candidates),
+            map_visible=map_visible,
+        )
         if now < 10000:
             time_label = f"{int(now // 60):02d}:{int(now % 60):02d}"
         else:
@@ -122,7 +194,6 @@ class AnalysisEngine:
             label=time_label,
             map_visible=map_visible,
             assignment_time=time_label,
-            hero_sprites=hero_sprites,
         )
         tactical_view = cv2.cvtColor(np.asarray(semantic_image), cv2.COLOR_RGB2BGR)
         return AnalysisFrame(
@@ -139,31 +210,14 @@ class AnalysisEngine:
             metrics=metrics,
             roi_px=(x, y, rw, rh),
             dynamic_objects=dynamic,
+            raw_candidates=reference_debug_candidates,
+            candidate_view=candidate_view,
         )
 
-    def _capture_hero_sprites(self, minimap: np.ndarray, detections: list[Detection], tracks: list) -> dict[int, np.ndarray]:
-        height, width = minimap.shape[:2]
-        active_ids = {track.track_id for track in tracks}
-        self.hero_sprite_cache = {key: value for key, value in self.hero_sprite_cache.items() if key in active_ids}
-        for track in tracks:
-            candidates = [item for item in detections if item.team == track.team]
-            if not candidates:
-                continue
-            detection = min(candidates, key=lambda item: (item.center[0] - track.x) ** 2 + (item.center[1] - track.y) ** 2)
-            if np.hypot(detection.center[0] - track.x, detection.center[1] - track.y) > 22:
-                continue
-            diameter = max(8, int(round(max(detection.width, detection.height) * 1.05)))
-            cx, cy = map(int, detection.center)
-            x0, y0 = max(0, cx - diameter // 2), max(0, cy - diameter // 2)
-            x1, y1 = min(width, cx + diameter // 2 + 1), min(height, cy + diameter // 2 + 1)
-            crop = minimap[y0:y1, x0:x1]
-            if crop.size:
-                self.hero_sprite_cache[track.track_id] = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
-        return dict(self.hero_sprite_cache)
-
     def reset(self) -> None:
-        self.tracker.reset()
-        self.hero_sprite_cache.clear()
+        self.hero_consensus.reset()
+        self.dynamic_detector = DynamicBlobDetector(self.config)
+        self._next_map_locate_at = 0.0
 
 
 class SessionLogger:
@@ -181,26 +235,19 @@ class SessionLogger:
             json.dumps(config.__dict__, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
-        self.file = (self.base_dir / "tracks.csv").open("w", newline="", encoding="utf-8-sig")
+        self.file = (self.base_dir / "observations.csv").open("w", newline="", encoding="utf-8-sig")
         self.writer = csv.writer(self.file)
         self.writer.writerow(
             [
                 "frame",
                 "time",
-                "track_id",
+                "observation_index",
                 "object_type",
                 "team",
                 "x",
                 "y",
-                "vx",
-                "vy",
                 "confidence",
-                "missing_s",
-                "pred_x",
-                "pred_y",
-                "sigma_major",
-                "sigma_minor",
-                "horizon_s",
+                "label",
             ]
         )
         self._frame_counter = 0
@@ -209,27 +256,18 @@ class SessionLogger:
         if not self.enabled or self.writer is None:
             return
         self._frame_counter += 1
-        prediction_by_id = {prediction.track_id: prediction for prediction in analysis.predictions}
-        for track in analysis.tracks:
-            prediction = prediction_by_id.get(track.track_id)
+        for index, track in enumerate(analysis.tracks, 1):
             self.writer.writerow(
                 [
                     analysis.frame_index,
                     f"{analysis.timestamp:.4f}",
-                    track.track_id,
+                    index,
                     "hero",
                     track.team,
                     f"{track.x:.2f}",
                     f"{track.y:.2f}",
-                    f"{track.vx:.2f}",
-                    f"{track.vy:.2f}",
                     f"{track.confidence:.3f}",
-                    f"{track.missing_s:.3f}",
-                    f"{prediction.x:.2f}" if prediction else "",
-                    f"{prediction.y:.2f}" if prediction else "",
-                    f"{prediction.sigma_major:.2f}" if prediction else "",
-                    f"{prediction.sigma_minor:.2f}" if prediction else "",
-                    f"{analysis.metrics.get('horizon', 0.0):.2f}",
+                    track.hero_name or "",
                 ]
             )
         for group, objects in analysis.dynamic_objects.items():
@@ -237,13 +275,13 @@ class SessionLogger:
                 self.writer.writerow([
                     analysis.frame_index,
                     f"{analysis.timestamp:.4f}",
-                    item.get("label", f"{group}_{index}"),
+                    index,
                     group,
                     "neutral" if group in {"jungle_monsters", "buffs"} else group,
                     f"{item['x']:.2f}",
                     f"{item['y']:.2f}",
-                    "", "", f"{item.get('score', 0):.3f}", "", "", "", "", "",
-                    f"{analysis.metrics.get('horizon', 0.0):.2f}",
+                    f"{item.get('score', 0):.3f}",
+                    item.get("label", f"{group}_{index}"),
                 ])
 
     def close(self) -> None:

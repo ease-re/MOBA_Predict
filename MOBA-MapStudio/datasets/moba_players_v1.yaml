@@ -1,4 +1,4 @@
-path: C:/Users/ASUS/Documents/Codex/2026-11-11/new-chat-2/outputs/MOBA-Vision/datasets/moba_players_v1
+path: datasets/moba_players_v1
 train: images/train
 val: images/val
 test: images/test

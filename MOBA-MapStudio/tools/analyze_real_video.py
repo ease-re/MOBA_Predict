@@ -121,7 +121,7 @@ def main() -> None:
         "map_visible_pct": round(sum(visibility) / len(visibility) * 100, 1) if visibility else 0,
         "occluded_samples": sum(not value for value in visibility),
         "average_map_correlation": round(statistics.mean(correlations), 3) if correlations else 0,
-        "session_csv": str(logger.base_dir / "tracks.csv") if logger.base_dir else None,
+        "session_csv": str(logger.base_dir / "observations.csv") if logger.base_dir else None,
     }
     (args.output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))

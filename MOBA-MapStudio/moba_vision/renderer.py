@@ -5,6 +5,7 @@ import math
 import cv2
 import numpy as np
 
+from .coordinates import MAP_REFERENCE_HEIGHT, MAP_REFERENCE_WIDTH
 from .types import Detection, PredictionPoint, TrackView
 
 BG = (14, 18, 27)
@@ -14,14 +15,11 @@ MUTED = (150, 164, 184)
 CYAN = (255, 205, 60)
 RED = (92, 92, 255)
 BLUE = (255, 178, 72)
-GREEN = (116, 220, 100)
 
 
 def _team_color(team: str) -> tuple[int, int, int]:
     if team == "enemy":
         return RED
-    if team == "self":
-        return GREEN
     return BLUE
 
 
@@ -96,22 +94,61 @@ def draw_minimap(
         color = _team_color(detection.team)
         cv2.rectangle(out, (x1, y1), (x2, y2), color, 2, cv2.LINE_AA)
     for track in tracks:
-        cx, cy = int(track.x * scale), int(track.y * scale)
+        native_x = track.x * w / MAP_REFERENCE_WIDTH
+        native_y = track.y * h / MAP_REFERENCE_HEIGHT
+        cx, cy = int(native_x * scale), int(native_y * scale)
         color = _team_color(track.team)
         cv2.circle(out, (cx, cy), 8, color, 2, cv2.LINE_AA)
-        label = f"{'E' if track.team == 'enemy' else ('S' if track.team == 'self' else 'A')}{track.track_id}"
-        _put(out, label, (cx + 10, cy - 8), 0.42, color, 1)
 
     banner = out.copy()
     cv2.rectangle(banner, (0, 0), (out.shape[1], 34), (8, 11, 17), -1)
     out = cv2.addWeighted(banner, 0.76, out, 0.24, 0)
     _put(out, "MINIMAP PERCEPTION", (12, 23), 0.48, WHITE, 1)
-    _put(out, f"{len(tracks)} TRACKS", (out.shape[1] - 108, 23), 0.42, MUTED, 1)
+    _put(out, f"{len(tracks)} HEROES", (out.shape[1] - 108, 23), 0.42, MUTED, 1)
     if not map_visible:
         veil = out.copy()
         cv2.rectangle(veil, (0, 34), (out.shape[1], out.shape[0]), (8, 10, 16), -1)
         out = cv2.addWeighted(veil, 0.62, out, 0.38, 0)
         _put(out, "MAP OCCLUDED", (out.shape[1] // 2 - 72, out.shape[0] // 2), 0.56, RED, 1)
+    return out
+
+
+def draw_candidate_diagnostics(
+    minimap: np.ndarray,
+    candidates: list[Detection],
+    total_count: int,
+    width: int = 480,
+    map_visible: bool = True,
+) -> np.ndarray:
+    """Show numbered detector proposals before team caps and track association."""
+    h, w = minimap.shape[:2]
+    scale = width / max(1, w)
+    resized = cv2.resize(minimap, (width, max(1, int(h * scale))), interpolation=cv2.INTER_CUBIC)
+    out = (resized.astype(np.float32) * 0.82).astype(np.uint8)
+    if map_visible:
+        for index, detection in enumerate(candidates, 1):
+            x1 = int(detection.x1 * scale)
+            y1 = int(detection.y1 * scale)
+            x2 = int(detection.x2 * scale)
+            y2 = int(detection.y2 * scale)
+            cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
+            color = _team_color(detection.team)
+            cv2.rectangle(out, (x1, y1), (x2, y2), color, 1, cv2.LINE_AA)
+            cv2.circle(out, (cx, cy), 7, color, 2, cv2.LINE_AA)
+            label = f"{index:02d}"
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.38, 1)
+            tx = min(max(1, cx + 7), max(1, width - tw - 4))
+            ty = min(max(th + 2, cy - 7), max(th + 2, out.shape[0] - 2))
+            cv2.rectangle(out, (tx - 2, ty - th - 2), (tx + tw + 2, ty + 2), (8, 12, 18), -1)
+            _put(out, label, (tx, ty), 0.38, WHITE, 1)
+
+    banner = out.copy()
+    cv2.rectangle(banner, (0, 0), (out.shape[1], 38), (8, 11, 17), -1)
+    out = cv2.addWeighted(banner, 0.86, out, 0.14, 0)
+    _put(out, "RAW DETECTOR CANDIDATES", (10, 16), 0.39, WHITE, 1)
+    _put(out, f"showing {len(candidates)} / {total_count}", (10, 32), 0.34, MUTED, 1)
+    if not map_visible:
+        _put(out, "MAP NOT FOUND", (out.shape[1] // 2 - 55, out.shape[0] // 2), 0.48, RED, 1)
     return out
 
 
@@ -149,7 +186,9 @@ def draw_tactical(
     cv2.rectangle(out, (ox, oy), (ox + draw_w, oy + draw_h), (57, 71, 93), 1, cv2.LINE_AA)
 
     def point(x: float, y: float) -> tuple[int, int]:
-        return int(ox + x * scale), int(oy + y * scale)
+        native_x = x * source_w / MAP_REFERENCE_WIDTH
+        native_y = y * source_h / MAP_REFERENCE_HEIGHT
+        return int(ox + native_x * scale), int(oy + native_y * scale)
 
     for track in tracks:
         if len(track.trail) >= 2:

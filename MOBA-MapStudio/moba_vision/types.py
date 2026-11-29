@@ -15,6 +15,12 @@ class Detection:
     confidence: float
     team: str
     label: str = "hero"
+    hero_id: int | None = None
+    hero_name: str | None = None
+    identity_score: float = 0.0
+    recall_score: float = 0.0
+    detector_track_id: int | None = None
+    source: str = "unknown"
 
     @property
     def center(self) -> tuple[float, float]:
@@ -37,6 +43,12 @@ class Detection:
             "confidence": round(self.confidence, 3),
             "team": self.team,
             "label": self.label,
+            "hero_id": self.hero_id,
+            "hero_name": self.hero_name,
+            "identity_score": round(self.identity_score, 3),
+            "recall_score": round(self.recall_score, 3),
+            "detector_track_id": self.detector_track_id,
+            "source": self.source,
         }
 
 
@@ -51,6 +63,10 @@ class TrackView:
     confidence: float
     missing_s: float
     trail: list[tuple[float, float]] = field(default_factory=list)
+    hero_id: int | None = None
+    hero_name: str | None = None
+    state: str = "visible"
+    is_recalling: bool = False
 
 
 @dataclass
@@ -80,6 +96,8 @@ class AnalysisFrame:
     metrics: dict[str, Any]
     roi_px: tuple[int, int, int, int]
     dynamic_objects: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    raw_candidates: list[Detection] = field(default_factory=list)
+    candidate_view: np.ndarray | None = None
 
     def export_heatmap(self) -> np.ndarray:
         if self.heatmap.size == 0:

@@ -17,10 +17,12 @@ def project_root() -> Path:
 @dataclass
 class AppConfig:
     # Normalized minimap ROI: x, y, width, height.
-    roi: list[float] = field(default_factory=lambda: [95 / 2376, 0 / 1080, 362 / 2376, 355 / 1080])
+    roi: list[float] = field(default_factory=lambda: [0.025, 0.0, 0.18, 0.29])
     horizon: float = 3.0
-    target_fps: int = 15
+    target_fps: int = 20
     detector_conf: float = 0.28
+    yolo_conf: float = 0.05
+    yolo_imgsz: int = 960
     min_player_bbox_area: int = 850
     max_player_bbox_area: int = 3800
     adaptive_brightness: bool = True
@@ -31,8 +33,14 @@ class AppConfig:
     max_blob_area_frac: float = 0.020
     track_max_distance_frac: float = 0.115
     track_max_missing_s: float = 3.0
-    min_confirmed_hits: int = 4
+    # Keep only a very short predicted bridge on screen; older positions are hidden.
+    track_render_coast_s: float = 0.35
+    min_confirmed_hits: int = 2
     max_tracks_per_team: int = 5
+    identify_hero_names: bool = False
+    # Internal association memory only; it does not keep stale icons rendered.
+    ally_track_retention_s: float = 1.5
+    enemy_track_retention_s: float = 1.5
     trail_length: int = 60
     show_allies: bool = True
     predict_enemies_only: bool = True

@@ -1,0 +1,32 @@
+{
+  "roi": [
+    0.06588735387885228,
+    0.02249134948096886,
+    0.20828905419766205,
+    0.33391003460207613
+  ],
+  "horizon": 3.2,
+  "target_fps": 15,
+  "detector_conf": 0.28,
+  "min_player_bbox_area": 850,
+  "max_player_bbox_area": 3800,
+  "adaptive_brightness": true,
+  "occlusion_filter_enabled": false,
+  "brightness_threshold": 100.0,
+  "min_blob_area_frac": 0.00022,
+  "ally_min_blob_area_frac": 0.00027,
+  "max_blob_area_frac": 0.02,
+  "track_max_distance_frac": 0.115,
+  "track_max_missing_s": 3.0,
+  "min_confirmed_hits": 4,
+  "max_tracks_per_team": 5,
+  "identify_hero_names": false,
+  "ally_track_retention_s": 0.0,
+  "enemy_track_retention_s": 12.0,
+  "ally_uncertain_after_s": 6.0,
+  "trail_length": 60,
+  "show_allies": true,
+  "predict_enemies_only": true,
+  "loop_demo": true,
+  "session_logging": true
+}
